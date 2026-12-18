@@ -1,0 +1,7 @@
+#auth{position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;display:grid;justify-items:center;align-content:start;padding-bottom:30px}
+#asc{width:100%;height:212px;overflow:hidden}#asc svg{width:100%;height:100%;display:block}
+#auth .hello{margin:-22px 0 0;width:100%;display:grid;justify-items:center;gap:12px;text-align:center;padding:26px 18px}#auth .hello>*{width:min(400px,100%)}#auth h1{font-size:38px}
+#auth form{display:grid;gap:10px;background:var(--card);border-radius:30px;padding:20px;text-align:start}#auth form .btn{margin-top:4px}
+.pw{display:flex;gap:6px}.pw input{flex:1}.err{color:light-dark(#a8261c,#ffa698);font-size:14px}.err:empty{display:none}
+.rules{list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);display:grid;gap:2px}.rules li::before{content:"○ "}.rules li.ok{color:light-dark(#4f6b2f,#c4d69a)}.rules li.ok::before{content:"● "}
+body{padding-top:env(safe-area-inset-top,0px);user-select:none;-webkit-user-select:none}input,textarea,.b,.out{user-select:text;-webkit-user-select:text}

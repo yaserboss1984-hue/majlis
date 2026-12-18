@@ -177,5 +177,49 @@ drop policy if exists majlis_hear on realtime.messages; drop policy if exists ma
 create policy majlis_hear on realtime.messages for select to authenticated using (realtime.topic()='majlis' and app.is_ok());
 create policy majlis_say on realtime.messages for insert to authenticated with check (realtime.topic()='majlis' and app.is_ok());
 
--- ⬇️ اكتب بريدك هنا. النتيجة هي رمز دعوتك كمشرف، صالح 3 أيام ولمرة واحدة.
-select app.issue('OWNER@EXAMPLE.COM', case when exists(select 1 from app.people where owner) then 'reset' else 'join' end, true) as "رمز المشرف";
+-- normal sign-up: e-mail + password for anyone with the app; the owner approves who gets in
+create or replace function app.is_ok() returns boolean language sql stable security definer set search_path='' as $$
+  select app.strong() and exists(select 1 from app.people p where p.uid=auth.uid() and (p.owner or (
+    coalesce(app.get('access/'||p.uid)->>'s','') <> 'ban' and
+    (coalesce(app.get('config/app')->>'approve','true') <> 'true' or app.get('access/'||p.uid)->>'s'='ok')))) $$;
+create or replace function app.before_user() returns trigger language plpgsql security definer set search_path='' as $$
+declare v app.invites; begin
+  if current_setting('app.reg',true)='1' then new.raw_user_meta_data:='{}'; return new; end if;
+  select * into v from app.invites where email=lower(new.email) and kind='join' and expires>now() for update;
+  if v.email is null or v.hash<>app.hash(coalesce(new.raw_user_meta_data->>'code','')) then raise exception 'invite_required'; end if;
+  new.raw_user_meta_data:=coalesce(new.raw_user_meta_data,'{}'::jsonb)-'code'; return new; end $$;
+create or replace function app.after_user() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  insert into app.people(uid,email,owner) values(new.id,lower(new.email),coalesce((select owner from app.invites where email=lower(new.email)),false))
+  on conflict(uid) do nothing;
+  delete from app.invites where email=lower(new.email); return new; end $$;
+create or replace function public.register(e text,pw text) returns text language plpgsql volatile security definer set search_path='' as $$
+declare u uuid:=gen_random_uuid(); em text:=lower(trim(e)); begin
+  if em !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(em)>200 then return 'email'; end if;
+  if length(pw)<8 or length(pw)>72 then return 'weak'; end if;
+  if exists(select 1 from auth.users where lower(email)=em) then return 'exists'; end if;
+  if (select count(*) from auth.users where created_at>now()-interval '1 hour')>=20 then return 'busy'; end if;
+  perform set_config('app.reg','1',true);
+  insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,
+    confirmation_token,recovery_token,email_change_token_new,email_change,email_change_token_current,phone_change,phone_change_token,reauthentication_token)
+  values('00000000-0000-0000-0000-000000000000',u,'authenticated','authenticated',em,extensions.crypt(pw,extensions.gen_salt('bf',10)),now(),
+    '{"provider":"email","providers":["email"]}','{}',now(),now(),'','','','','','','','');
+  insert into auth.identities(provider_id,user_id,identity_data,provider,last_sign_in_at,created_at,updated_at)
+  values(u::text,u,jsonb_build_object('sub',u::text,'email',em,'email_verified',true),'email',now(),now(),now());
+  perform set_config('app.reg','',true);
+  return 'ok'; end $$;
+revoke all on function public.register(text,text) from public;
+grant execute on function public.register(text,text) to anon,authenticated;
+create or replace function public.reset_password(e text,c text,pw text) returns boolean language plpgsql volatile security definer set search_path='' as $$
+declare v app.invites; u uuid; begin
+  if length(pw)<8 or length(pw)>72 then return false; end if;
+  update app.invites set tries=tries+1 where email=lower(trim(e)) and kind='reset' and expires>now() and tries<5 returning * into v;
+  if v.email is null or v.hash<>app.hash(c) then return false; end if;
+  select uid into u from app.people where email=v.email;
+  update auth.users set encrypted_password=extensions.crypt(pw,extensions.gen_salt('bf',10)) where id=u;
+  delete from auth.sessions where user_id=u; delete from auth.mfa_factors where user_id=u;
+  delete from public.docs where path='data/users/'||u||'/lock'; delete from app.invites where email=v.email; return true; end $$;
+
+-- ⬇️ اكتب بريدك هنا وشغّل. بعدها اعمل حساب عادي من التطبيق بنفس البريد، فبتصير المشرف.
+-- (إذا عندك حساب مشرف ونسيت كلمة السر: النتيجة رمز استرجاع، استعمله بـ «نسيت كلمة السر».)
+select app.issue('OWNER@EXAMPLE.COM', case when exists(select 1 from app.people where owner) then 'reset' else 'join' end, true) as "رمز";

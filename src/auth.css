@@ -5,3 +5,4 @@
 .pw{display:flex;gap:6px}.pw input{flex:1}.err{color:light-dark(#a8261c,#ffa698);font-size:14px}.err:empty{display:none}
 .rules{list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);display:grid;gap:2px}.rules li::before{content:"○ "}.rules li.ok{color:light-dark(#4f6b2f,#c4d69a)}.rules li.ok::before{content:"● "}
 body{padding-top:env(safe-area-inset-top,0px);user-select:none;-webkit-user-select:none}input,textarea,.b,.out{user-select:text;-webkit-user-select:text}
+.link{color:var(--hi);text-decoration:underline;font-size:15px}

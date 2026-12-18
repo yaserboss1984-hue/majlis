@@ -16,7 +16,7 @@
 
 ## 2. بناء التطبيق (GitHub)
 1. اعمل مستودع جديد وارفع فيه محتويات هذا المجلد، مع المجلد المخفي `.github`. صفحات GitHub المجانية تحتاج مستودع عام، وما فيه أي سر داخل الملفات.
-2. من Settings > Pages اختار Source: **GitHub Actions**.
+2. صفحة الآيفون بتنبنى بفرع `gh-pages`. إذا ما اشتغلت، من Settings > Pages اختار Source: **Deploy from a branch** ثم `gh-pages`.
 3. من Actions شغّل «بناء التطبيق». بعد ما يخلص:
    - **أندرويد:** ملف `majlis.apk` بقسم Releases.
    - **آيفون:** رابط الصفحة بقسم Pages.

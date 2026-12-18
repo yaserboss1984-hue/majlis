@@ -1,19 +1,16 @@
 name: بناء التطبيق
 on: { push: { branches: [main] }, workflow_dispatch: {} }
-permissions: { contents: write, pages: write, id-token: write }
+permissions: { contents: write }
 jobs:
   web:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci && npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: www }
-      - id: d
-        uses: actions/deploy-pages@v4
+      - run: npm ci && npm run build && touch www/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with: { github_token: "${{ secrets.GITHUB_TOKEN }}", publish_dir: ./www, force_orphan: true }
   android:
     runs-on: ubuntu-latest
     steps:
